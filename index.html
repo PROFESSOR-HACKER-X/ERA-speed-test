@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Internet Speed Test — ERA TECH TOOLS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#d9d9d9;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:16px}
+.wrap{max-width:640px;margin:0 auto}
+.back{display:inline-block;color:#c0c0c0;text-decoration:none;font-size:14px;margin-bottom:12px}
+h1{font-size:22px;color:#f0f0f0;margin-bottom:4px}
+.sub{color:#8a8a8a;font-size:13px;margin-bottom:16px}
+.card{background:#141414;border:1px solid #2a2a2a;border-radius:12px;padding:16px;margin-bottom:14px;animation:fadeUp .4s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{flex:1 1 30%;background:#c0c0c0;color:#000;border:none;border-radius:10px;font-weight:700;font-size:14px;min-height:44px;padding:10px 8px;cursor:pointer;transition:transform .1s;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:#222;color:#d9d9d9;border:1px solid #3a3a3a}
+.btn:disabled{opacity:.5}
+.err{color:#ff8a8a;font-size:14px;margin-top:10px}
+.mut{color:#8a8a8a;font-size:13px}
+.big{font-size:36px;font-weight:800;color:#f0f0f0}
+.lbl{font-size:12px;color:#8a8a8a;text-transform:uppercase;letter-spacing:1px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}
+.bar{height:8px;background:#222;border-radius:6px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:#c0c0c0;transition:width .3s}
+footer{text-align:center;margin-top:22px;padding-bottom:10px}
+.brand{color:#8a8a8a;font-size:12px;line-height:1.7;margin-bottom:12px}
+.ch-btn{display:inline-flex;align-items:center;justify-content:center;background:#c0c0c0;color:#000;font-weight:700;padding:13px 22px;border-radius:10px;min-height:48px;text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="../index.html">← Back to Tools</a>
+<h1>Internet Speed Test</h1>
+<div class="sub">Real test using Cloudflare speed servers. Uses about 6 MB data.</div>
+<div class="card">
+<div class="row3">
+<div><div class="lbl">Ping</div><div class="big" id="ping">—</div><div class="mut">ms</div></div>
+<div><div class="lbl">Download</div><div class="big" id="down">—</div><div class="mut">Mbps</div></div>
+<div><div class="lbl">Upload</div><div class="big" id="up">—</div><div class="mut">Mbps</div></div>
+</div>
+<div class="bar"><i id="prog"></i></div>
+<div class="mut" id="status" style="margin-top:10px">Ready. Press Start Test.</div>
+<div class="btnrow"><button class="btn" id="go">Start Test</button></div>
+<div class="err" id="err"></div>
+</div>
+<div class="card"><p class="mut">How it works: ping is measured with small requests, download fetches a 5 MB file, upload sends a 1 MB file. Results depend on your network and server distance.</p></div>
+<footer>
+<div class="brand">DEVELOPER : PROFESSOR | PARI<br>TEAM : ERA | FAMILY</div>
+<a class="ch-btn" href="https://whatsapp.com/channel/0029VbBGjOwHLHQS9vUIIl27" target="_blank" rel="noopener">★ Join WhatsApp Channel</a>
+</footer>
+</div>
+<script>
+var $=function(id){return document.getElementById(id);};
+function setP(p){$('prog').style.width=p+'%';}
+function mbps(bytes,ms){return (bytes*8)/(ms/1000)/1000000;}
+async function pingTest(){var best=1e9;for(var i=0;i<4;i++){var t=performance.now();await fetch('https://speed.cloudflare.com/__down?bytes=0&x='+Math.random(),{cache:'no-store'});var d=performance.now()-t;if(d<best)best=d;}return Math.round(best);}
+async function downTest(){var url='https://speed.cloudflare.com/__down?bytes=5000000&x='+Math.random();var t=performance.now();var r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('Download server error '+r.status);var reader=r.body.getReader(),got=0;while(true){var c=await reader.read();if(c.done)break;got+=c.value.length;setP(15+Math.min(50,got/5000000*50));}var ms=performance.now()-t;return mbps(got,ms);}
+async function upTest(){var size=1000000;var buf=new Uint8Array(size);for(var i=0;i<size;i+=65536){var part=new Uint8Array(Math.min(65536,size-i));crypto.getRandomValues(part);buf.set(part,i);}var t=performance.now();var r=await fetch('https://speed.cloudflare.com/__up',{method:'POST',body:buf,cache:'no-store'});if(!r.ok)throw new Error('Upload server error '+r.status);await r.text();var ms=performance.now()-t;return mbps(size,ms);}
+$('go').addEventListener('click',async function(){
+$('go').disabled=true;$('err').textContent='';$('ping').textContent='—';$('down').textContent='—';$('up').textContent='—';setP(5);
+try{
+$('status').textContent='Measuring ping...';var p=await pingTest();$('ping').textContent=p;setP(15);
+$('status').textContent='Testing download (5 MB)...';var d=await downTest();$('down').textContent=d.toFixed(1);setP(70);
+$('status').textContent='Testing upload (1 MB)...';
+try{var u=await upTest();$('up').textContent=u.toFixed(1);}
+catch(e2){$('up').textContent='—';$('err').textContent='Upload test could not run ('+e2.message+'). Download and ping results above are still valid.';}
+setP(100);
+$('status').textContent='Done ✓ Test complete.';
+}catch(e){$('err').textContent='Test failed: '+e.message+'. Check your internet connection and try again.';$('status').textContent='Stopped.';}
+$('go').disabled=false;
+});
+</script>
+</body>
+</html>
